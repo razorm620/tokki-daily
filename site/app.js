@@ -1,8 +1,15 @@
 const $ = id => document.getElementById(id);
 const DAY = 86400;
 const now = Date.now() / 1000;
-const news = window.NEWS || [];
-const TOPICS = { music: "Comeback and songs", legal: "Legal", photos: "Photos", video: "Videos", news: "Other news" };
+const news = (window.NEWS || []).filter(s => (s.title.match(/#/g) || []).length < 2); // no hashtag spam
+const TOPICS = { main: "Main headlines", small: "Little updates", music: "Comeback and songs", legal: "Legal", photos: "Photos", video: "Videos" };
+
+// Which headlines count as big news. Everything else is a little update.
+const BIG = /\b(comeback|new album|teaser|debut|lawsuit|sue[sd]?|court|ruling|appeal|contract|legal action|accused|prosecutors?|terminat\w+|leav(e|es|ing)|return(s|ing)?|solo|duo|tour|concert|announce[sd]?|confirm(s|ed)?|agency|statement|apolog\w+|disband\w*|leak(s|ed)?)\b/i;
+const LITTLE = /\b(vote[sd]?|voting|poll|rank(s|ed|ing|ings)?|charts?|world albums|streams?|views|spotify|wrapped|awards?|wins|brand reputation|birthday|quiz|lyrics|captions?|best|biggest|stories that|issue \d+)\b/i;
+// Headlines that come with a real, recent picture of them
+const SIGHTING = /\b(spotted|seen|sightings?|photos?|pictures?|pictorial|selfies?|airport|event|attends?|poses?|appearance|instagram|vlog|reunite[sd]?|reunion|marathon|meeting with|pop-?up|visits?|steps into|public eye|dior|chanel|gucci|burberry|louis vuitton)\b/i;
+const NO_PICTURE = /\b(cctv|leak(s|ed)?|without|deepfake|lawsuit|court|agencies|agency)\b/i;
 
 // When you were last here, so new stories can be marked
 let lastVisit = 0;
@@ -58,6 +65,9 @@ function group(stories) {
   return groups;
 }
 
+const isBig = s => LITTLE.test(s.title) ? s.outlets.size >= 6 : BIG.test(s.title) || s.outlets.size >= 3;
+const isSighting = s => s.image && !HIDE_PHOTOS.includes(s.link) && (s.pick || (s.topic !== "legal" && SIGHTING.test(s.title) && !NO_PICTURE.test(s.title)));
+
 // ---------- drawing ----------
 function meta(s) {
   const more = s.outlets.size > 1 ? `, plus ${s.outlets.size - 1} more` : "";
@@ -70,9 +80,22 @@ const row = s => `<a class="story" href="${url(s.link)}" target="_blank" rel="no
 const show = (id, stories, empty) =>
   $(id).innerHTML = stories.map(row).join("") || `<p class="empty">${empty}</p>`;
 
-function showPhotos(stories, max) {
-  const seen = new Set();
-  const shots = stories.filter(s => s.image && s.topic !== "legal" && !seen.has(s.image) && seen.add(s.image)).slice(0, max);
+// Recent sightings and photo news only, newest first, with no more than "each" from the same day
+function showPhotos(stories, max, each) {
+  const seen = new Set(), perDay = {};
+  const fresh = stories.filter(s => {
+    if (!isSighting(s) || !s.who.length || seen.has(s.image)) return false;
+    const day = s.who.join() + Math.round(s.time / DAY / 3);
+    perDay[day] = (perDay[day] || 0) + 1;
+    return perDay[day] <= each && seen.add(s.image);
+  });
+  // everyone gets at least one (picks.txt wins if it is about as new), then the rest fill up
+  const firsts = MEMBERS.map(m => {
+    const hers = fresh.filter(s => s.who.includes(m.name));
+    return hers.find(s => s.pick && hers[0].time - s.time < 14 * DAY) || hers[0];
+  }).filter(Boolean);
+  const shots = [...new Set([...firsts, ...fresh])].slice(0, max).sort((a, b) => b.time - a.time);
+
   $("photos").innerHTML = shots.map(s => {
     const stamp = new Date(s.time * 1000).toLocaleDateString("en-CA").replaceAll("-", ".");
     return `<a class="shot" href="${url(s.link)}" target="_blank" rel="noopener"><span class="frame">${picture(s)}<time>${stamp}</time></span>
@@ -82,12 +105,13 @@ function showPhotos(stories, max) {
 
 // The full list, with topic buttons, search and "show more"
 function showFeed(stories) {
-  let topic = "", shown = 20;
-  const topics = Object.keys(TOPICS).filter(t => stories.some(s => s.topic === t));
-  $("chips").innerHTML = ["", ...topics].map(t => `<button data-topic="${t}">${TOPICS[t] || "All"}</button>`).join("");
+  const fits = (s, t) => t === "main" ? isBig(s) : t === "small" ? !isBig(s) : !t || s.topic === t;
+  let topic = stories.some(isBig) ? "main" : "", shown = 20;
+  const topics = Object.keys(TOPICS).filter(t => stories.some(s => fits(s, t)));
+  $("chips").innerHTML = [...topics.slice(0, 2), "", ...topics.slice(2)].map(t => `<button data-topic="${t}">${TOPICS[t] || "Everything"}</button>`).join("");
   const draw = () => {
     const find = $("search").value.trim().toLowerCase();
-    const hits = stories.filter(s => (!topic || s.topic === topic) && `${s.title} ${s.source}`.toLowerCase().includes(find));
+    const hits = stories.filter(s => fits(s, topic) && `${s.title} ${s.source}`.toLowerCase().includes(find));
     show("feed", hits.slice(0, shown), "Nothing matches that. Try another word.");
     $("count").textContent = `${hits.length} ${hits.length === 1 ? "story" : "stories"}`;
     $("more").hidden = hits.length <= shown;
@@ -129,24 +153,24 @@ if (isMemberPage) {
   $("name").textContent = member.name;
   $("now").textContent = `${member.now} (as of ${STATUS_DATE})`;
   $("birthday").textContent = bday.days ? `Turns ${bday.years} in ${bday.text.toLowerCase().replace("tomorrow", "1 day")}` : `Happy birthday! ${member.name} turns ${bday.years} today`;
-  // pictures only about her come before group ones
-  const pics = hers.filter(s => !/\bwithout\b/i.test(s.title));
-  showPhotos([...pics.filter(s => s.who.length === 1), ...pics.filter(s => s.who.length > 1)], 8);
+  showPhotos(hers, 8, 2);
   showFeed(group(hers));
 }
 
 // ---------- front page ----------
 else {
   const all = group(news);
-  const recent = all.filter(s => now - s.time < 2 * DAY);
-  const lead = [...recent].sort((a, b) => b.outlets.size - a.outlets.size)[0] || all[0];
+  const big = all.filter(isBig);
+  const recent = big.filter(s => now - s.time < 2 * DAY);
+  const lead = [...recent].sort((a, b) => b.outlets.size - a.outlets.size)[0] || big[0] || all[0];
   if (lead) $("lead").innerHTML = `<a class="lead" href="${url(lead.link)}" target="_blank" rel="noopener">${
     lead.image ? picture(lead).replace('loading="lazy"', "") : ""}<span class="title">${safe(lead.title)}</span>${meta(lead)}</a>`;
 
-  show("latest", all.filter(s => s !== lead).slice(0, 6), "No news yet. Run update.ps1 to fetch some.");
-  show("music", all.filter(s => s.topic === "music" && s !== lead).slice(0, 5), "Quiet for now.");
-  show("legal", all.filter(s => s.topic === "legal" && s !== lead).slice(0, 5), "Nothing in court right now.");
-  showPhotos(all, 8);
+  show("latest", big.filter(s => s !== lead).slice(0, 5), "No news yet. Run update.ps1 to fetch some.");
+  show("music", big.filter(s => s.topic === "music" && s !== lead).slice(0, 5), "Quiet for now.");
+  show("legal", big.filter(s => s.topic === "legal" && s !== lead).slice(0, 5), "Nothing in court right now.");
+  show("small", all.filter(s => !isBig(s)).slice(0, 6), "Nothing small going on.");
+  showPhotos(news, 8, 1);
   showFeed(all);
 
   $("statusDate").textContent = `Where they are now, as of ${STATUS_DATE}`;

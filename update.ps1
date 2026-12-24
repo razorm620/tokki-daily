@@ -27,7 +27,11 @@ $feeds = @(
   "${bing}NewJeans+comeback+album"
   "${bing}NewJeans+lawsuit"
   "${bing}NewJeans+photos"
+  "${bing}NewJeans+spotted"
   'https://www.soompi.com/feed'
+  'https://www.soompi.com/tag/newjeans/feed'
+  'https://www.koreaboo.com/artist/newjeans/feed/'
+  'https://kbizoom.com/tag/newjeans/feed/'
   'https://www.koreaboo.com/feed/'
   'https://www.koreaherald.com/rss/newsAll'
   'https://www.youtube.com/feeds/videos.xml?channel_id=UCMki_UkHb4qSc0qyEcOHHJw'
@@ -36,6 +40,7 @@ foreach ($m in $members) {
   $feeds += "${google}NewJeans+$m+when:90d"
   $feeds += "${bing}NewJeans+$m"
   $feeds += "${bing}NewJeans+$m+photos"
+  $feeds += "${bing}NewJeans+$m+spotted"
 }
 
 # ---------- 2. small helpers ----------
@@ -73,16 +78,23 @@ function Get-Pages($urls) {
   $client.Dispose()
   $pages
 }
-function Find-Image($bytes) {
-  # Uses the preview picture the article itself offers for sharing
+function Find-Meta($bytes, $name) {
+  # Reads one of the "share preview" tags an article has, like og:image or og:title
   $html = [Text.Encoding]::UTF8.GetString($bytes)
   foreach ($tag in [regex]::Matches($html, '<meta[^>]+>')) {
-    if ($tag.Value -match '(property|name)=["'']og:image["'']' -and $tag.Value -match 'content=["'']([^"'']+)') {
-      $img = [Net.WebUtility]::HtmlDecode($Matches[1])
-      if ($img -match '^https?:\/\/' -and $img -notmatch 'logo|default|placeholder') { return $img -replace '^http:', 'https:' }
+    if ($tag.Value -match "(property|name)=[""']$name[""']" -and $tag.Value -match 'content=(?:"([^"]+)"|''([^'']+)'')') {
+      return Format-Plain "$($Matches[1])$($Matches[2])"
     }
   }
   ''
+}
+function Find-Image($bytes) {
+  $img = Find-Meta $bytes 'og:image'
+  if ($img -match '^https?://' -and $img -notmatch 'logo|default|placeholder|favicon') { return $img -replace '^http:', 'https:' }
+  ''
+}
+function Find-Members($title) {
+  @($members | Where-Object { $title -match "\b$_\b" -or ($_ -eq 'Minji' -and $title -match '\bMin-ji\b') })
 }
 
 # ---------- 3. load the stories we already have ----------
@@ -157,11 +169,11 @@ foreach ($feed in $feeds) {
         continue
       }
 
-      $who = @($members | Where-Object { $title -match "\b$_\b" -or ($_ -eq 'Minji' -and $title -match '\bMin-ji\b') })
+      $who = Find-Members $title
       $topic = if ($isVideo) { 'video' } else { Get-Topic $title }
       $stories[$id] = [pscustomobject]@{
         id = $id; title = $title; about = $about; link = $link; source = $source
-        image = $image; time = $when; topic = $topic; who = $who
+        image = $image; time = $when; topic = $topic; who = @($who)
         rumour = [bool]($title -match '\b(leak(s|ed)?|rumou?red|reportedly|speculation|allegedly)\b')
         looked = [bool]$image
       }
@@ -178,6 +190,30 @@ $pages = Get-Pages @($need | ForEach-Object { $_.link } | Select-Object -Unique)
 foreach ($s in $need) {
   if ($pages[$s.link]) { $s.image = Find-Image $pages[$s.link] }
   $s.looked = $true
+}
+
+# ---------- 5b. links added by hand in picks.txt ----------
+$names = @{}
+foreach ($line in Get-Content (Join-Path $PSScriptRoot 'picks.txt')) {
+  if ($line -match '^\s*(https?:\/\/\S+)\s*(?:\|(.*))?$') { $names[$Matches[1]] = "$($Matches[2])" }
+}
+$known = @($stories.Values | ForEach-Object { $_.link.TrimEnd('/') })
+$new = @($names.Keys | Where-Object { $known -notcontains $_.TrimEnd('/') })
+$pages = Get-Pages $new
+foreach ($link in $new) {
+  if (-not $pages[$link]) { continue }
+  $title = (Find-Meta $pages[$link] 'og:title') -replace '\s+[-|]\s+(Koreaboo|allkpop|K-popBreaking|The Korea Daily)\s*$', ''
+  $date  = Find-Meta $pages[$link] 'article:published_time'
+  if (-not $title -or -not $date) { Write-Host "Could not read the title or date of $link"; continue }
+  $source = ([Uri]$link).Host -replace '^www\.', ''
+  $id = ("$title|$source".ToLowerInvariant() -replace '[^\p{L}\p{Nd}|]', '')
+  $image = Find-Image $pages[$link]
+  $stories[$id] = [pscustomobject]@{
+    id = $id; title = $title; about = ''; link = $link; source = $source; image = $image
+    time = [Math]::Min($now, [DateTimeOffset]::Parse($date, [Globalization.CultureInfo]::InvariantCulture).ToUnixTimeSeconds())
+    topic = Get-Topic $title; who = @(Find-Members "$title $($names[$link])"); rumour = $false; looked = $true; pick = $true
+  }
+  Write-Host "Picked: $title | $image"
 }
 
 # ---------- 6. save, newest first ----------

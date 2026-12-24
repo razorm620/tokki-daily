@@ -13,6 +13,7 @@ After that it checks for news about every 15 minutes, even with your PC off.
 ## Files
 - `update.ps1` gets the news. The list of feeds is at the top.
 - `site/members.js` has the "where they are now" lines, colours and comeback info. Edit these by hand.
+- `picks.txt` is where you paste links to photos or articles the site missed.
 - `site/style.css` is the look, `site/app.js` puts the stories on the page.
 - `.github/workflows/update.yml` is the schedule.
 

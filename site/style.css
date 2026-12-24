@@ -116,3 +116,13 @@ footer { background: var(--weave), var(--denim); color: #fff; padding: 28px max(
   section { margin: 32px 0 48px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* main headlines are big, little updates are little */
+#latest .title { font-size: 21px; line-height: 1.25; }
+.small { border: 2px dashed var(--pink); border-radius: 22px; padding: 22px 26px; }
+.small h2 { font-size: 26px; margin-bottom: 14px; }
+.small .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 32px; }
+.small .story { padding: 0; border: 0; }
+.small .story img { display: none; }
+.small .title { font-size: 15px; font-weight: 600; }
+@media (max-width: 900px) { .small .list { grid-template-columns: minmax(0, 1fr); } }

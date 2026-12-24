@@ -20,3 +20,8 @@ const DEBUT = "2022-07-22";
 
 const SONGS = ["Attention", "Hype Boy", "Cookie", "Hurt", "Ditto", "OMG", "Zero", "Super Shy", "ETA", "Cool With You",
   "New Jeans", "Get Up", "ASAP", "How Sweet", "Bubble Gum", "Supernatural", "Right Now"];
+
+// Pictures you do not want on the site: paste the article link here
+const HIDE_PHOTOS = [
+  "https://www.koreaboo.com/news/former-newjeans-danielles-recent-instagram-photo-sparks-massive-response/",
+];
