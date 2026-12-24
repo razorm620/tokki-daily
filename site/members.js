@@ -2,11 +2,11 @@
 const STATUS_DATE = "24 Dec 2026";
 
 const MEMBERS = [
-  { id: "minji",    name: "Minji",    born: "2004-05-07", color: "#ffd75e", now: "Moving into acting, still signed to ADOR" },
-  { id: "hanni",    name: "Hanni",    born: "2004-10-06", color: "#ff9ec4", now: "Going solo with ADOR" },
-  { id: "danielle", name: "Danielle", born: "2005-04-11", color: "#ffa474", now: "Left the group in December 2025" },
-  { id: "haerin",   name: "Haerin",   born: "2006-05-15", color: "#8fdcae", now: "On the 2027 NewJeans album" },
-  { id: "hyein",    name: "Hyein",    born: "2008-04-21", color: "#bba8ff", now: "On the 2027 NewJeans album" },
+  { id: "minji",    name: "Minji",    born: "2004-05-07", color: "#f3e83b", sticker: "star", now: "Moving into acting, still signed to ADOR" },
+  { id: "hanni",    name: "Hanni",    born: "2004-10-06", color: "#ff6fab", sticker: "heart", now: "Going solo with ADOR" },
+  { id: "danielle", name: "Danielle", born: "2005-04-11", color: "#6c9dff", sticker: "daisy", now: "Left the group in December 2025" },
+  { id: "haerin",   name: "Haerin",   born: "2006-05-15", color: "#5fd68d", sticker: "butterfly", now: "On the 2027 NewJeans album" },
+  { id: "hyein",    name: "Hyein",    born: "2008-04-21", color: "#b197f7", sticker: "smile", now: "On the 2027 NewJeans album" },
 ];
 
 const COMEBACK = {

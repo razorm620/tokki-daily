@@ -72,7 +72,7 @@ const isSighting = s => s.image && !HIDE_PHOTOS.includes(s.link) && (s.pick || (
 function meta(s) {
   const more = s.outlets.size > 1 ? `, plus ${s.outlets.size - 1} more` : "";
   return `<p class="meta">${lastVisit && s.time > lastVisit ? '<span class="tag">New</span>' : ""}${
-    s.rumour ? '<span class="tag" style="--c:#ffd75e">Unconfirmed</span>' : ""}${safe(s.source)}${more} · ${ago(s.time)}</p>`;
+    s.rumour ? '<span class="tag" style="--c:#fff04a">Unconfirmed</span>' : ""}${safe(s.source)}${more} · ${ago(s.time)}</p>`;
 }
 const row = s => `<a class="story" href="${url(s.link)}" target="_blank" rel="noopener">${
   s.image ? picture(s) : ""}<div><span class="title">${safe(s.title)}</span>${meta(s)}</div></a>`;
@@ -111,14 +111,14 @@ function showFeed(stories) {
   $("chips").innerHTML = [...topics.slice(0, 2), "", ...topics.slice(2)].map(t => `<button data-topic="${t}">${TOPICS[t] || "Everything"}</button>`).join("");
   const draw = () => {
     const find = $("search").value.trim().toLowerCase();
-    const hits = stories.filter(s => fits(s, topic) && `${s.title} ${s.source}`.toLowerCase().includes(find));
+    const hits = stories.filter(s => (find || fits(s, topic)) && `${s.title} ${s.source}`.toLowerCase().includes(find));
     show("feed", hits.slice(0, shown), "Nothing matches that. Try another word.");
     $("count").textContent = `${hits.length} ${hits.length === 1 ? "story" : "stories"}`;
     $("more").hidden = hits.length <= shown;
     $("more").style.display = hits.length <= shown ? "none" : "";
-    for (const b of $("chips").children) b.setAttribute("aria-pressed", b.dataset.topic === topic);
+    for (const b of $("chips").children) b.setAttribute("aria-pressed", b.dataset.topic === (find ? "" : topic));
   };
-  $("chips").onclick = e => { if (e.target.dataset.topic !== undefined) { topic = e.target.dataset.topic; shown = 20; draw(); } };
+  $("chips").onclick = e => { if (e.target.dataset.topic !== undefined) { $("search").value = ""; topic = e.target.dataset.topic; shown = 20; draw(); } };
   $("search").oninput = () => { shown = 20; draw(); };
   $("more").onclick = () => { shown += 20; draw(); };
   draw();
@@ -134,6 +134,13 @@ function next(date) {
   return { when, days, years: when.getFullYear() - y, text: days === 0 ? "Today!" : days === 1 ? "Tomorrow" : `${days} days` };
 }
 
+// Her newest picture, on her own if there is one
+function face(m) {
+  const hers = news.filter(s => s.who.includes(m.name) && isSighting(s));
+  const one = hers.find(s => s.who.length === 1) || hers[0];
+  return one ? picture(one) : "";
+}
+
 // ---------- every page ----------
 const id = new URLSearchParams(location.search).get("m");
 const isMemberPage = !!$("member");
@@ -142,6 +149,7 @@ const member = MEMBERS.find(m => m.id === id) || MEMBERS[0];
 $("nav").innerHTML = MEMBERS.map(m =>
   `<a href="member.html?m=${m.id}" style="--c:${m.color}" ${isMemberPage && m === member ? 'aria-current="page"' : ""}>${m.name}</a>`).join("");
 $("checked").textContent = window.CHECKED ? `Checked for news ${ago(window.CHECKED)}` : "";
+$("ticker").textContent = "don’t be blue... newjeans never die... ".repeat(12);
 $("song").textContent = `Song of the day: ${SONGS[Math.floor(now / DAY) % SONGS.length]}`;
 
 // ---------- member page ----------
@@ -150,6 +158,8 @@ if (isMemberPage) {
   const bday = next(member.born);
   document.title = `${member.name} updates | Tokki Daily`;
   document.body.style.setProperty("--c", member.color);
+  $("face").innerHTML = face(member);
+  $("face").insertAdjacentHTML("afterend", sticker(member.sticker));
   $("name").textContent = member.name;
   $("now").textContent = `${member.now} (as of ${STATUS_DATE})`;
   $("birthday").textContent = bday.days ? `Turns ${bday.years} in ${bday.text.toLowerCase().replace("tomorrow", "1 day")}` : `Happy birthday! ${member.name} turns ${bday.years} today`;
@@ -176,7 +186,7 @@ else {
   $("statusDate").textContent = `Where they are now, as of ${STATUS_DATE}`;
   $("pockets").innerHTML = MEMBERS.map(m => {
     const latest = news.find(s => s.who.includes(m.name));
-    return `<a class="pocket" href="member.html?m=${m.id}" style="--c:${m.color}"><b>${m.name}</b><p>${safe(m.now)}</p>${
+    return `<a class="pocket" href="member.html?m=${m.id}" style="--c:${m.color}"><span class="face">${face(m)}</span>${sticker(m.sticker)}<b>${m.name}</b><p>${safe(m.now)}</p>${
       latest ? `<p class="fresh">Updated ${ago(latest.time)}</p>` : ""}</a>`;
   }).join("");
 

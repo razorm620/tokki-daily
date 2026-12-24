@@ -7,36 +7,38 @@
 <meta name="description" content="The latest NewJeans news, photos and comeback updates, refreshed automatically.">
 <link rel="icon" href="bunny.svg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gothic+A1:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Gothic+A1:wght@400;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&text=Dito&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="band">
-  <a class="logo" href="index.html"><img src="bunny.svg" alt="" width="40" height="40">Tokki Daily</a>
+  <a class="logo" href="index.html" aria-label="Tokki Daily, front page"><img src="bunny.svg" alt="" width="44" height="44"><span aria-hidden="true">t<i>o</i>kk<i>i</i> d<i>a</i>il<i>y</i></span></a>
   <nav id="nav" aria-label="Members"></nav>
   <p id="checked" class="checked"></p>
 </header>
+<div class="ticker" aria-hidden="true"><p id="ticker"></p></div>
 <main>
   <h1 class="hidden">Latest NewJeans news</h1>
   <section class="top">
     <div id="lead"></div>
     <div>
-      <h2>Attention <small>Main headlines</small></h2>
+      <h2 data-sticker="star">Attention <small>Main headlines</small></h2>
       <div id="latest" class="list"></div>
     </div>
   </section>
 
   <section>
-    <h2>The five <small id="statusDate"></small></h2>
+    <h2 data-sticker="daisy">The five <small id="statusDate"></small></h2>
     <div id="pockets" class="pockets"></div>
   </section>
 
   <section class="split">
-    <div>
+    <div class="folder">
       <h2>Hype Boy <small>Comeback, songs and leaks</small></h2>
       <div id="music" class="list"></div>
     </div>
-    <div>
+    <div class="folder two">
       <h2>OMG <small>Lawsuits and legal</small></h2>
       <div id="legal" class="list"></div>
     </div>
@@ -48,17 +50,18 @@
   </section>
 
   <section class="small">
-    <h2>Bubble Gum <small>Little updates</small></h2>
+    <h2 data-sticker="smile">Bubble Gum <small>Little updates</small></h2>
     <div id="small" class="list"></div>
   </section>
 
-  <section>
+  <section class="disc">
+    <img src="cd.svg" alt="" width="300" height="300" loading="lazy">
     <h2>ETA <small>What is coming up</small></h2>
     <div id="eta" class="eta"></div>
   </section>
 
   <section id="all">
-    <h2>Everything <small id="count"></small></h2>
+    <h2 data-sticker="butterfly">Everything <small id="count"></small></h2>
     <div class="tools">
       <div id="chips" class="chips"></div>
       <input id="search" type="search" placeholder="Search headlines" aria-label="Search headlines">
@@ -71,6 +74,7 @@
   <p>Unofficial fan page, not connected to NewJeans or ADOR. Headlines and pictures belong to the outlets they link to.</p>
   <p id="song"></p>
 </footer>
+<script src="stickers.js"></script>
 <script src="members.js"></script>
 <script src="data/news.js"></script>
 <script src="data/checked.js"></script>
