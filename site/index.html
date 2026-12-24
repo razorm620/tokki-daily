@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokki Daily: NewJeans news</title>
+<meta name="description" content="The latest NewJeans news, photos and comeback updates, refreshed automatically.">
+<link rel="icon" href="bunny.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gothic+A1:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band">
+  <a class="logo" href="index.html"><img src="bunny.svg" alt="" width="40" height="40">Tokki Daily</a>
+  <nav id="nav" aria-label="Members"></nav>
+  <p id="checked" class="checked"></p>
+</header>
+<main>
+  <h1 class="hidden">Latest NewJeans news</h1>
+  <section class="top">
+    <div id="lead"></div>
+    <div>
+      <h2>Attention <small>Latest news</small></h2>
+      <div id="latest" class="list"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The five <small id="statusDate"></small></h2>
+    <div id="pockets" class="pockets"></div>
+  </section>
+
+  <section class="split">
+    <div>
+      <h2>Hype Boy <small>Comeback, songs and leaks</small></h2>
+      <div id="music" class="list"></div>
+    </div>
+    <div>
+      <h2>OMG <small>Lawsuits and legal</small></h2>
+      <div id="legal" class="list"></div>
+    </div>
+  </section>
+
+  <section class="tape">
+    <h2>Ditto <small>Newest pictures</small></h2>
+    <div id="photos" class="photos"></div>
+  </section>
+
+  <section>
+    <h2>ETA <small>What is coming up</small></h2>
+    <div id="eta" class="eta"></div>
+  </section>
+
+  <section id="all">
+    <h2>Everything <small id="count"></small></h2>
+    <div class="tools">
+      <div id="chips" class="chips"></div>
+      <input id="search" type="search" placeholder="Search headlines" aria-label="Search headlines">
+    </div>
+    <div id="feed" class="list wide"></div>
+    <button id="more" class="more">Show more</button>
+  </section>
+</main>
+<footer>
+  <p>Unofficial fan page, not connected to NewJeans or ADOR. Headlines and pictures belong to the outlets they link to.</p>
+  <p id="song"></p>
+</footer>
+<script src="members.js"></script>
+<script src="data/news.js"></script>
+<script src="data/checked.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
