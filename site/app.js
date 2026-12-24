@@ -57,9 +57,10 @@ function group(stories) {
     if (match) {
       match.outlets.add(s.source);
       match.titles.push(mine);
+      match.search += ` ${s.title} ${s.source}`;
       match.image ||= s.image;
     } else {
-      groups.push({ ...s, titles: [mine], outlets: new Set([s.source]) });
+      groups.push({ ...s, search: `${s.title} ${s.source}`, titles: [mine], outlets: new Set([s.source]) });
     }
   }
   return groups;
@@ -111,7 +112,7 @@ function showFeed(stories) {
   $("chips").innerHTML = [...topics.slice(0, 2), "", ...topics.slice(2)].map(t => `<button data-topic="${t}">${TOPICS[t] || "Everything"}</button>`).join("");
   const draw = () => {
     const find = $("search").value.trim().toLowerCase();
-    const hits = stories.filter(s => (find || fits(s, topic)) && `${s.title} ${s.source}`.toLowerCase().includes(find));
+    const hits = stories.filter(s => (find || fits(s, topic)) && s.search.toLowerCase().includes(find));
     show("feed", hits.slice(0, shown), "Nothing matches that. Try another word.");
     $("count").textContent = `${hits.length} ${hits.length === 1 ? "story" : "stories"}`;
     $("more").hidden = hits.length <= shown;
